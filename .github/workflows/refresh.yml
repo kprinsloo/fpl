@@ -52,14 +52,7 @@ jobs:
       - name: Predict next 3 gameweeks
         run: python scripts/predict.py
 
-      - name: Email gameweek review
-        # Scheduled and manual runs only; sends once per gameweek.
-        if: github.event_name != 'push'
-        continue-on-error: true
-        env:
-          SUMMARY_FILE: ${{ runner.temp }}/summary.md
-          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      - name: Gameweek review
         run: python scripts/gw_review.py
 
       - name: Summary
