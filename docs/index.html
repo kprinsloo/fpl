@@ -105,6 +105,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 16px 24px
       <a href="#top" data-tab="top">Top performers</a>
       <a href="#teamperf" data-tab="teamperf">Team performance</a>
       <a href="#standings" data-tab="standings">Standings</a>
+      <a href="#reviews" data-tab="reviews">Gameweek Reviews</a>
     </nav>
   </div>
 </header>
@@ -220,6 +221,19 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 16px 24px
     </div>
   </section>
 
+  <!-- GAMEWEEK REVIEWS -->
+  <section id="reviews" class="hidden">
+    <div class="card">
+      <div class="controls" style="margin:0">
+        <label class="muted" for="rvGw">Gameweek</label>
+        <select id="rvGw"></select>
+        <span class="muted" style="font-size:13px" id="rvNote"></span>
+      </div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0" id="rvKey"></p>
+    </div>
+    <div id="rvBody"></div>
+  </section>
+
   <div class="card" id="otherWork">
     <h2>My Other Work</h2><p class="hint">Other dashboards I keep.</p>
     <div class="other">
@@ -278,8 +292,8 @@ function band(p) {
 function sortable(table, cols, rows, opts = {}) {
   let key = opts.key, dir = opts.dir ?? -1;
   const draw = () => {
-    const col = cols.find(c => c.k === key) || cols[0];
-    const sorted = col.nosort ? rows : [...rows].sort((a, b) => {
+    const col = cols.find(c => c.k === key);  // no match: keep the rows' given order
+    const sorted = !col || col.nosort ? rows : [...rows].sort((a, b) => {
       const va = col.v(a), vb = col.v(b);
       if (typeof va === 'string') return va.localeCompare(vb) * dir;
       return ((va ?? -Infinity) - (vb ?? -Infinity)) * dir || 0;
@@ -707,8 +721,55 @@ function renderStandings() {
   document.querySelectorAll('#stTable th').forEach(th => th.style.cursor = 'default');
 }
 
+/* ---------------- GAMEWEEK REVIEWS ---------------- */
+let rvIndex = null, rvGw = null;
+const rvCache = {};
+async function renderReviews() {
+  if (!rvIndex) {
+    rvIndex = await load('reviews/index', {gws: [], cats: []});
+    const gws = [...(rvIndex.gws || [])].reverse();
+    $('#rvGw').innerHTML = gws.map(g => `<option value="${g}">GW${g}</option>`).join('');
+    $('#rvGw').onchange = () => { rvGw = +$('#rvGw').value; drawReview(); };
+    rvGw = gws[0] ?? null;
+    $('#rvKey').innerHTML = 'Category columns are points, not counts: ' + (rvIndex.cats || []).map(([h, t]) => `<b>${esc(h)}</b> ${esc(t.toLowerCase())}`).join(', ') +
+      '. Form and % owned are as at that week\'s refresh. Blank means 0. Click a column to sort.';
+  }
+  drawReview();
+}
+async function drawReview() {
+  if (rvGw == null) { $('#rvBody').innerHTML = '<div class="notice">No gameweek reviews yet. The first one appears after the next weekly refresh.</div>'; return; }
+  const gw = rvGw;
+  const r = rvCache[gw] || (rvCache[gw] = await load('reviews/' + gw, null));
+  if (gw !== rvGw) return;
+  if (!r) { $('#rvBody').innerHTML = `<div class="notice">Couldn't load the GW${gw} review.</div>`; return; }
+  $('#rvNote').textContent = r.avg != null ? `Manager average ${r.avg}, highest ${r.high}` : '';
+  const cats = rvIndex.cats || [];
+  const blank = v => v ? v : '';
+  const cols = [
+    {k: 'n', h: 'Player', l: 1, v: x => x.n, f: x => esc(x.n)},
+    {k: 't', h: 'Team', l: 1, v: x => x.t},
+    {k: 'p', h: 'Pos', l: 1, v: x => x.p},
+    {k: 'm', h: 'Min', t: 'Minutes played', v: x => x.m ?? -1, f: x => x.m == null ? '<span class="muted" title="Double gameweek: minutes are for both matches">DGW</span>' : x.m ? x.m : '<span class="muted">didn\'t play</span>'},
+    ...cats.map(([h, t], i) => ({k: 'c' + i, h, t: t + ' (points)', v: x => x.c[i], f: x => blank(x.c[i])})),
+    {k: 'pts', h: 'Pts', t: 'Total fantasy points', v: x => x.pts, f: x => `<b>${x.pts}</b>`},
+    {k: 'f', h: 'Form', t: 'FPL form: average points per match over the last 30 days', v: x => x.f, f: x => fmt(x.f, 1)},
+    {k: 'o', h: 'Own %', t: 'Percentage of FPL managers who own the player', v: x => x.o, f: x => fmt(x.o, 1)},
+  ];
+  const card = (title, hint, id) => `<div class="card"><h2>${esc(title)}</h2>${hint ? `<p class="hint">${hint}</p>` : ''}<div class="tbl"><table id="${id}"></table></div></div>`;
+  $('#rvBody').innerHTML =
+    card('Top 20 performers', `Highest-scoring players in GW${gw}.`, 'rvTop') +
+    card(`Worst performers (owned by ${fmt(r.min_own)}% or more)`, `${r.pool} players were owned by ${fmt(r.min_own)}% or more. The ${Math.min(20, r.pool)} with the fewest points are shown, more-owned first on ties.`, 'rvWorst') +
+    `<h2 style="font-size:17px;margin:24px 0 10px">Matches</h2>` +
+    r.matches.map((m, i) => card(m.title, '', 'rvM' + i)).join('');
+  // Tables open in their ranked order (key null) until a column is clicked.
+  const redraw = (id, rows) => sortable($('#' + id), cols, rows, {key: null});
+  redraw('rvTop', r.top);
+  redraw('rvWorst', r.worst);
+  r.matches.forEach((m, i) => redraw('rvM' + i, m.rows));
+}
+
 /* ---------------- ROUTING ---------------- */
-const RENDER = {overview: renderOverview, team: renderTeam, top: renderTop, teamperf: renderTeamPerf, standings: renderStandings};
+const RENDER = {overview: renderOverview, team: renderTeam, top: renderTop, teamperf: renderTeamPerf, standings: renderStandings, reviews: renderReviews};
 function route() {
   const h = location.hash.slice(1);
   const tab = h.startsWith('manager=') ? 'team' : (RENDER[h] ? h : 'overview');

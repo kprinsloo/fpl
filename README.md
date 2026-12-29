@@ -13,6 +13,8 @@ on GitHub Pages: https://kprinsloo.github.io/fpl/
 - **Top performers**: one table per position (top 30), last 4 GWs or whole season, ~40 stats,
   your squad marked, and predicted points for the next 3 gameweeks.
 - **Standings**: Premier League table with European and relegation zones, form and next match.
+- **Gameweek Reviews**: pick a gameweek to see the top 20, the worst 20 among players owned by
+  10% or more, and a table for every match, with points by scoring category, form and % owned.
 
 ## How it refreshes
 
@@ -25,11 +27,10 @@ on GitHub Pages: https://kprinsloo.github.io/fpl/
 2. `scripts/fetch_managers.py` fetches every manager listed in `managers.json`, including
    their picks each week (cached in `data/<season>/managers/`).
 3. `scripts/predict.py` writes next-3-GW expected points to `docs/data/predictions.json`.
-4. `scripts/gw_review.py` emails the gameweek review (scheduled and manual runs, once per
-   gameweek): top 20 and worst 20 (owned by 10%+) in the body, with points per scoring
-   category, form and % owned, and one table per match attached. Needs the repository
-   secrets `REVIEW_EMAIL` and `GMAIL_APP_PASSWORD` (a Gmail app password); without them
-   the email is skipped. Preview without sending: `python scripts/gw_review.py --dry-run --out /tmp/review`.
+4. `scripts/gw_review.py` builds the review of the latest gameweek (from GW17 on) for the
+   **Gameweek Reviews** tab in `docs/data/reviews/`: top 20, worst 20 among players owned
+   by 10%+, and one table per match, with points per scoring category, form and % owned.
+   Each gameweek is built once, so its form and ownership stay as they were that week.
 5. The data is committed and the `docs/` folder is deployed to GitHub Pages.
 
 Scheduled and manual runs post a comment on the "Weekly refresh log" issue.
