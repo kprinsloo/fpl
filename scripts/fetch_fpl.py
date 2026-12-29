@@ -43,13 +43,19 @@ def load_gw(season_dir, gw, refresh=False):
     if cached and cached.get("v") == STATS_VERSION and not refresh:
         return cached
     live = get(f"event/{gw}/live/")
-    out = {"v": STATS_VERSION, "gw": gw, "players": {}, "fx": {}}
+    out = {"v": STATS_VERSION, "gw": gw, "players": {}, "fx": {}, "ex": {}}
     for el in live["elements"]:
         stats = {k: num(v) for k, v in el["stats"].items() if k not in SKIP_STATS}
         out["players"][str(el["id"])] = stats
         fx = [e["fixture"] for e in el.get("explain", []) if e.get("fixture") is not None]
         if fx:
             out["fx"][str(el["id"])] = fx
+        # Official points per scoring category per fixture, for the weekly review
+        # email (splits double gameweeks): [[fixture, {identifier: points}], ...]
+        ex = [[e["fixture"], {st["identifier"]: st["points"] for st in e.get("stats", []) if st.get("points")}]
+              for e in el.get("explain", []) if e.get("fixture") is not None]
+        if any(pts for _, pts in ex):
+            out["ex"][str(el["id"])] = ex
     write_json(path, out)
     return out
 

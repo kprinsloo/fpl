@@ -25,7 +25,12 @@ on GitHub Pages: https://kprinsloo.github.io/fpl/
 2. `scripts/fetch_managers.py` fetches every manager listed in `managers.json`, including
    their picks each week (cached in `data/<season>/managers/`).
 3. `scripts/predict.py` writes next-3-GW expected points to `docs/data/predictions.json`.
-4. The data is committed and the `docs/` folder is deployed to GitHub Pages.
+4. `scripts/gw_review.py` emails the gameweek review (scheduled and manual runs, once per
+   gameweek): top 20 and worst 20 (owned by 10%+) in the body, with points per scoring
+   category, form and % owned, and one table per match attached. Needs the repository
+   secrets `REVIEW_EMAIL` and `GMAIL_APP_PASSWORD` (a Gmail app password); without them
+   the email is skipped. Preview without sending: `python scripts/gw_review.py --dry-run --out /tmp/review`.
+5. The data is committed and the `docs/` folder is deployed to GitHub Pages.
 
 Scheduled and manual runs post a comment on the "Weekly refresh log" issue.
 
