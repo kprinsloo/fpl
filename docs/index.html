@@ -76,8 +76,10 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--squad)}
 tr.divider td{color:var(--muted);font-size:12px;text-align:left;background:none;border-bottom:1px dashed var(--line);padding-top:10px}
 .xp{font-weight:600;color:var(--accent2)}
 .pos-h{display:flex;align-items:baseline;gap:8px}
-.zone{width:4px;padding:0!important}
-.z-cl{background:#2563eb}.z-el{background:#f59e0b}.z-ecl{background:#10b981}.z-rel{background:#e11d48}
+.key i.z-cl{background:#2563eb}.key i.z-el{background:#f59e0b}.key i.z-ecl{background:#10b981}.key i.z-rel{background:#e11d48}
+td.pos{padding-left:12px;font-weight:650}
+td.pos.z-cl{box-shadow:inset 5px 0 0 #2563eb}td.pos.z-el{box-shadow:inset 5px 0 0 #f59e0b}td.pos.z-ecl{box-shadow:inset 5px 0 0 #10b981}td.pos.z-rel{box-shadow:inset 5px 0 0 #e11d48}
+tr.zline td{border-bottom:2px solid var(--muted)}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-top:10px}
 .key span{display:inline-flex;align-items:center;gap:6px}
 .key i{width:12px;height:12px;border-radius:2px;display:inline-block}
@@ -210,13 +212,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 16px 24px
   <section id="standings" class="hidden">
     <div class="card">
       <h2>Premier League table</h2><p class="hint" id="stHint"></p>
-      <div class="tbl"><table id="stTable"></table></div>
-      <div class="key">
+            <div class="key" style="margin:0 0 10px">
         <span><i class="z-cl"></i>Champions League</span>
         <span><i class="z-el"></i>Europa League</span>
         <span><i class="z-ecl"></i>Conference League qualifying</span>
         <span><i class="z-rel"></i>Relegation</span>
       </div>
+      <div class="tbl"><table id="stTable"></table></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0">Cup winners and extra European places can move these lines at the end of the season.</p>
     </div>
   </section>
@@ -716,8 +718,8 @@ function renderStandings() {
     .sort((a, b) => b.Pts - a.Pts || b.GD - a.GD || b.GF - a.GF || a.name.localeCompare(b.name));
   const zone = i => i < 4 ? 'z-cl' : i === 4 ? 'z-el' : i === 5 ? 'z-ecl' : i >= rows.length - 3 ? 'z-rel' : '';
   $('#stHint').textContent = `After ${Math.max(0, ...rows.map(r => r.P))} matches. Built from FPL match results.`;
-  $('#stTable').innerHTML = `<thead><tr><th class="zone"></th><th>#</th><th class="l">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th class="l">Last 5</th><th class="l">Next</th></tr></thead><tbody>` +
-    rows.map((t, i) => `<tr><td class="zone ${zone(i)}"></td><td>${i + 1}</td><td class="l"><b>${esc(t.name)}</b></td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td><td>${t.GF}</td><td>${t.GA}</td><td>${t.GD > 0 ? '+' : ''}${t.GD}</td><td><b>${t.Pts}</b></td><td class="l">${t.form.slice(-5).map(r => `<span class="form ${r}">${r}</span>`).join('')}</td><td class="l">${esc(next[t.id] || '–')}</td></tr>`).join('') + '</tbody>';
+  $('#stTable').innerHTML = `<thead><tr><th>#</th><th class="l">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th class="l">Last 5</th><th class="l">Next</th></tr></thead><tbody>` +
+    rows.map((t, i) => `<tr${zone(i) !== zone(i + 1) && i < rows.length - 1 ? ' class="zline"' : ''}><td class="pos ${zone(i)}">${i + 1}</td><td class="l"><b>${esc(t.name)}</b></td><td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td><td>${t.GF}</td><td>${t.GA}</td><td>${t.GD > 0 ? '+' : ''}${t.GD}</td><td><b>${t.Pts}</b></td><td class="l">${t.form.slice(-5).map(r => `<span class="form ${r}">${r}</span>`).join('')}</td><td class="l">${esc(next[t.id] || '–')}</td></tr>`).join('') + '</tbody>';
   document.querySelectorAll('#stTable th').forEach(th => th.style.cursor = 'default');
 }
 
